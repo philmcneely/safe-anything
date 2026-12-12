@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Config: `config.tf-open-ingress` now also reports a Google `google_compute_firewall` whose
+  `source_ranges` list holds `0.0.0.0/0` or `::/0`, like SSH open to the internet (#420 by
+  @jay23606).
 - Config: `config.docker-unpinned-image` now reads a registry host with a port as part of the
   image name, so `FROM localhost:5000/app` and `FROM registry.example.com:5000/team/base:latest` are
   reported. A tag or digest after the port, like `host:5000/app:1.4`, still counts as pinned (#416 by

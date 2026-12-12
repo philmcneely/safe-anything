@@ -508,7 +508,7 @@ pub static RULES: &[Rule] = &[
         "config.tf-open-ingress",
         Medium,
         terraform,
-        r#"\b(?:(?:ipv6_)?cidr_blocks\s*=\s*\[|cidr_ipv[46]\s*=\s*")"#,
+        r#"\b(?:(?:ipv6_)?cidr_blocks\s*=\s*\[|source_ranges\s*=\s*\[|cidr_ipv[46]\s*=\s*")"#,
         None,
         "A network rule is open to the whole internet.",
         "Limit the CIDR to known addresses, especially for SSH, RDP and databases. Ignore for public web ports or egress."
@@ -1531,9 +1531,15 @@ pub fn keep(file: &FileInfo, text: &Text, f: &Finding, hcl: &mut HclWalk) -> boo
                     } else {
                         "0.0.0.0/0"
                     };
-                    hcl.in_code(text.src, at)
-                        && hcl_list_has(text.src, start + m.end() - 1, cidr)
-                        && !hcl.in_egress(text.src)
+                    let open = start + m.end() - 1;
+                    // A Google firewall's `source_ranges` takes IPv4 and IPv6 in one list.
+                    let open_to_world = if m.as_str().starts_with("source_ranges") {
+                        hcl_list_has(text.src, open, "0.0.0.0/0")
+                            || hcl_list_has(text.src, open, "::/0")
+                    } else {
+                        hcl_list_has(text.src, open, cidr)
+                    };
+                    hcl.in_code(text.src, at) && open_to_world && !hcl.in_egress(text.src)
                 }
             })
         }
